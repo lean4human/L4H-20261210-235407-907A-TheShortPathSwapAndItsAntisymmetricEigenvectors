@@ -1,0 +1,76 @@
+{
+  "clauses": [
+    {
+      "excerpt": "For each integer $r\\ge2$, take the graph whose edges are exactly those of the three internally disjoint paths $u,a,b,v$, $u,c,d,v$, and $y_0,\\ldots,y_r$, where $y_0=u$ and $y_r=v$. Let $A$ be its adjacency matrix, $D$ its diagonal degree matrix, and $M_e=D-eA$ for $e\\in\\{1,-1\\}$. Partition the vertices into the cells $\\{a,c\\}$ and $\\{b,d\\}$ and singleton cells for all other vertices.\n\nFor each sign this partition is equitable for $M_e$, meaning that $M_e$ preserves the subspace of real vertex vectors constant on each cell. With respect to the usual dot product on vertex vectors, the orthogonal complement of that subspace consists exactly of the vectors vanishing off $(a,b,c,d)$ with values $(B,C,-B,-C)$ on those vertices. Each such vector has a unique pair of real coordinates $(B,C)$. In these coordinates the action of $M_e$ is $(B,C)\\mapsto(2B-eC,2C-eB)$. The eigenvalues of the restricted action are exactly $1$ and $3$, each simple.",
+      "id": "curated-target",
+      "lean_fragment": "import Mathlib\n\n-- note.tex, Sections 1 and 4. Two terminals and the interior vertices of three paths.\nabbrev ThetaVertex (lengths : Fin 3 → ℕ) :=\n  Fin 2 ⊕ (Σ i : Fin 3, Fin (lengths i - 1))\n\n-- note.tex, Section 4. Adjacency consists precisely of the edges along the three paths.\ndef thetaGraph (lengths : Fin 3 → ℕ) : SimpleGraph (ThetaVertex lengths) :=\n  SimpleGraph.fromRel fun x y =>\n    match x, y with\n    | .inl u, .inl v => u = 0 ∧ v = 1 ∧ ∃ i, lengths i = 1\n    | .inl u, .inr ⟨_, j⟩ => u = 0 ∧ j.val = 0\n    | .inr ⟨i, j⟩, .inl v => v = 1 ∧ j.val + 1 = lengths i - 1\n    | .inr ⟨i, j⟩, .inr ⟨i', j'⟩ => i = i' ∧ j.val + 1 = j'.val\n\n-- note.tex, Section 4. The three path lengths in order.\nabbrev thetaLengths (a b c : ℕ) : Fin 3 → ℕ :=\n  ![a, b, c]\n\n-- note.tex, Section 2. The entries a,b and c,d are the interiors of the short paths.\nabbrev shortVertex (r : ℕ) (i j : Fin 2) : ThetaVertex (thetaLengths 3 3 r) :=\n  if i = 0 then .inr ⟨0, j⟩ else .inr ⟨1, j⟩\n\n-- note.tex, Sections 1 and 3. M_e = D - e A.\nnoncomputable def spectralMatrix {V : Type} [Fintype V]\n    (G : SimpleGraph V) (e : ℝ) : Matrix V V ℝ := by\n  classical\n  exact G.degMatrix ℝ - e • G.adjMatrix ℝ\n\n-- note.tex, Sections 3 and 11. The symmetric vectors agree on each paired cell.\ndef agreesOnCells (r : ℕ) (f : ThetaVertex (thetaLengths 3 3 r) → ℝ) : Prop :=\n  ∀ j : Fin 2, f (shortVertex r 0 j) = f (shortVertex r 1 j)\n\n-- note.tex, Section 3. The antisymmetric values are (B,C) and (-B,-C), with zeros elsewhere.\nnoncomputable def antisymmetricVector (r : ℕ) (B C : ℝ) :\n    ThetaVertex (thetaLengths 3 3 r) → ℝ := by\n  classical\n  exact fun v =>\n    if v = shortVertex r 0 0 then B else\n    if v = shortVertex r 0 1 then C else\n    if v = shortVertex r 1 0 then -B else\n    if v = shortVertex r 1 1 then -C else 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 2 ≤ r →\n    ∀ e : ℝ, (e = 1 ∨ e = -1) →\n      let M := spectralMatrix (thetaGraph (thetaLengths 3 3 r)) e\n      (∀ f, agreesOnCells r f → agreesOnCells r (M.mulVec f)) ∧\n      (∀ f, (∀ g, agreesOnCells r g → dotProduct f g = 0) ↔\n        ∃! bc : ℝ × ℝ, f = antisymmetricVector r bc.1 bc.2) ∧\n      (∀ B C : ℝ, M.mulVec (antisymmetricVector r B C) =\n        antisymmetricVector r (2 * B - e * C) (2 * C - e * B)) ∧\n      (∀ value : ℝ, (∃ B C : ℝ, (B ≠ 0 ∨ C ≠ 0) ∧\n        M.mulVec (antisymmetricVector r B C) = value • antisymmetricVector r B C) ↔\n        value = 1 ∨ value = 3)\n",
+      "source": "README.md"
+    }
+  ],
+  "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+  },
+  "kind": "written-result",
+  "producer_operation": "site-publication-ce1d448384eb3dc2fda92906e129d838a5b45ab4",
+  "reading": {
+    "en": {
+      "contribution": "Swapping the two short paths is a graph automorphism, so its action on vertex vectors commutes with both matrices. The vectors fixed by the swap are exactly the cell-constant vectors, and the orthogonal complement consists of the vectors negated by the swap. Applying the matrix to the four short-path coordinates yields the two-by-two block with diagonal entries two and off-diagonal entries minus the sign.",
+      "credit": "Haobo Ma and Wenlin Zhang give the short-path decomposition and its equitable-partition interpretation. They present it as an example in the context of Problem 32 of Alfuraidan, Khan and Sauras-Altuzarra.",
+      "motivation": "In the paper’s discussion of Problem 32, this equitable partition shows how short-path symmetry supplies two eigenmodes that can coincide with eigenvalues from the cell-constant subspace.",
+      "statement": "For each integer $r\\ge2$, take the graph whose edges are exactly those of the three internally disjoint paths $u,a,b,v$, $u,c,d,v$, and $y_0,\\ldots,y_r$, where $y_0=u$ and $y_r=v$. Let $A$ be its adjacency matrix, $D$ its diagonal degree matrix, and $M_e=D-eA$ for $e\\in\\{1,-1\\}$. Partition the vertices into the cells $\\{a,c\\}$ and $\\{b,d\\}$ and singleton cells for all other vertices.\n\nFor each sign this partition is equitable for $M_e$, meaning that $M_e$ preserves the subspace of real vertex vectors constant on each cell. With respect to the usual dot product on vertex vectors, the orthogonal complement of that subspace consists exactly of the vectors vanishing off $(a,b,c,d)$ with values $(B,C,-B,-C)$ on those vertices. Each such vector has a unique pair of real coordinates $(B,C)$. In these coordinates the action of $M_e$ is $(B,C)\\mapsto(2B-eC,2C-eB)$. The eigenvalues of the restricted action are exactly $1$ and $3$, each simple.",
+      "title": "The short-path swap and its antisymmetric eigenvectors"
+    },
+    "zh": {
+      "contribution": "交换两条短路径是一个图自同构，因此它在顶点向量上的作用与两个矩阵都可交换。交换后不变的向量恰是在每组内取常值的向量，其正交补由交换后变为原向量相反数的向量组成。对短路径上的四个坐标施加矩阵作用，得到对角元为二、非对角元为符号的相反数的二阶矩阵块。",
+      "credit": "Haobo Ma 和 Wenlin Zhang 给出了短路径的分解及其等价划分解释。他们将其作为 Alfuraidan、Khan 和 Sauras-Altuzarra 的问题 32 的一个例子。",
+      "motivation": "在论文对问题 32 的讨论中，这个等价划分说明短路径对称性如何给出两个特征模态，其特征值可能与分组内取常值的子空间中的特征值重合。",
+      "statement": "对每个整数 $r\\ge2$，取由三条内部顶点两两不交的路径 $u,a,b,v$、$u,c,d,v$ 和 $y_0,\\ldots,y_r$ 组成的图，其中 $y_0=u$、$y_r=v$。令 $A$ 为其邻接矩阵、$D$ 为其以各顶点的度为对角元的矩阵，并对 $e\\in\\{1,-1\\}$ 令 $M_e=D-eA$。将顶点划分为两组 $\\{a,c\\}$ 和 $\\{b,d\\}$，其余顶点各自成组。\n\n对每种符号，这个划分对于 $M_e$ 都是等价划分，即 $M_e$ 保持实顶点向量中在每组内取常值的子空间。在顶点向量的通常内积下，该子空间的正交补恰由如下向量构成。这些向量在 $(a,b,c,d)$ 以外为零，在这四个顶点的值依次为 $(B,C,-B,-C)$。每个这样的向量有唯一的一对实坐标 $(B,C)$。在这些坐标下，$M_e$ 的作用为 $(B,C)\\mapsto(2B-eC,2C-eB)$。限制在该正交补上的作用的特征值恰为 $1$ 和 $3$，二者的重数均为一。",
+      "title": "短路径交换与反对称特征向量"
+    }
+  },
+  "repository": "lean4human/L4H-20261210-235407-907A-TheShortPathSwapAndItsAntisymmetricEigenvectors",
+  "review_scope": {
+    "boundary_cases": "The length-two path has one internal vertex in its own singleton cell. The short paths remain distinct even when $r=3$. Both choices of sign have the same two eigenvalues on the complement.",
+    "correspondence": {
+      "conclusion": "The partition is equitable for $M_e$. The orthogonal complement of the cell-constant subspace consists of exactly the uniquely parametrized antisymmetric vectors. Its coordinate matrix has diagonal entries $2$ and both off-diagonal entries $-e$, so its two eigenvalues are $1,3$, each simple.",
+      "correspondence": "The two agreements define cell constancy for {a,c} and {b,d}, with the other cells singletons as in note.tex lines 1126–1130. Invariance under multiplication expresses equitability, and the orthogonality clause identifies the complement with the unique pair of coordinates (B,C) supported on the four distinct short-path vertices. In those coordinates the matrix has diagonal 2 and off-diagonal −e, which agrees with lines 159–166. The two distinct eigenvalues in this two-dimensional space make each simple, including at r=2. The fields and other-result role identify the specific example from the coverage discussion.",
+      "definitions": "$\\Theta_{3,3,r}$ has internally disjoint terminal paths $u,a,b,v$, $u,c,d,v$, and $y_0,\\ldots,y_r$ with $y_0=u,y_r=v$. For the adjacency matrix $A$ and degree matrix $D$, $M_e=D-eA$. The cells are $\\{a,c\\},\\{b,d\\}$ and all remaining singleton vertices. Cell-constant vectors agree on each cell. Equitability for a matrix means that its action preserves these vectors, equivalently that within each cell row sums to any fixed cell agree. The short-path swap interchanges $a,c$ and $b,d$. Its antisymmetric vectors vanish at the fixed vertices and have values $(B,C,-B,-C)$ in order $(a,b,c,d)$.",
+      "hypotheses": "$r\\ge2$ and $e\\in\\{1,-1\\}$.",
+      "reviewer": "site-review-Op1dw-Oqy1epwIEz3YbOkHdGr3_KwdO5b1Y797UMKkg",
+      "scope": "Original curated target direct-2e8d488975b85090d86c913f / written-result only. Source classification and authors retained. No formal proof or new authorship is asserted.",
+      "source_statement": "For each integer $r\\ge2$, take the graph whose edges are exactly those of the three internally disjoint paths $u,a,b,v$, $u,c,d,v$, and $y_0,\\ldots,y_r$, where $y_0=u$ and $y_r=v$. Let $A$ be its adjacency matrix, $D$ its diagonal degree matrix, and $M_e=D-eA$ for $e\\in\\{1,-1\\}$. Partition the vertices into the cells $\\{a,c\\}$ and $\\{b,d\\}$ and singleton cells for all other vertices.\n\nFor each sign this partition is equitable for $M_e$, meaning that $M_e$ preserves the subspace of real vertex vectors constant on each cell. With respect to the usual dot product on vertex vectors, the orthogonal complement of that subspace consists exactly of the vectors vanishing off $(a,b,c,d)$ with values $(B,C,-B,-C)$ on those vertices. Each such vector has a unique pair of real coordinates $(B,C)$. In these coordinates the action of $M_e$ is $(B,C)\\mapsto(2B-eC,2C-eB)$. The eigenvalues of the restricted action are exactly $1$ and $3$, each simple."
+    },
+    "dependencies": "The short-path swap is a graph symmetry and commutes with both matrices. The internal short-path equations yield the displayed two-by-two matrix.",
+    "domains": "The third edge length $r$ is natural. Vertex functions, matrix entries, coordinates $B,C$, signs $e$ and spectral values $\\lambda$ are real.",
+    "nonvacuity": "The labeled $r=2$ graph displayed in the proof of the complete corollary has the four distinct short-path internal vertices and a singleton $y_1$. The two antisymmetric coordinate vectors have respectively $B=1,C=0$ and $B=0,C=1$.",
+    "preparer": "site-publication-ce1d448384eb3dc2fda92906e129d838a5b45ab4",
+    "reviewer": "site-review-Op1dw-Oqy1epwIEz3YbOkHdGr3_KwdO5b1Y797UMKkg",
+    "source_sha256": "b1070f610fff4e875706ee8af131ffb3f20297317327f72242872d164846ee38",
+    "target_digest": "d5c21018e54dae21044b76aff8a5c086223ee18ad560de877c2bd4199421cb18"
+  },
+  "schema": "mathesis.paper-target-proposal.v1",
+  "source": {
+    "authors": [
+      "Haobo Ma",
+      "Wenlin Zhang"
+    ],
+    "locator": "Manuscript lines 107–108, 157–167, 353–355, 1126–1134",
+    "path": "README.md",
+    "prior_credit": "Haobo Ma and Wenlin Zhang give the short-path decomposition and its equitable-partition interpretation. They present it as an example in the context of Problem 32 of Alfuraidan, Khan and Sauras-Altuzarra.",
+    "revision": "ce1d448384eb3dc2fda92906e129d838a5b45ab4",
+    "sha256": "b1070f610fff4e875706ee8af131ffb3f20297317327f72242872d164846ee38"
+  },
+  "source_digest": "b1070f610fff4e875706ee8af131ffb3f20297317327f72242872d164846ee38",
+  "sources": {
+    "README.md": {
+      "sha256": "b1070f610fff4e875706ee8af131ffb3f20297317327f72242872d164846ee38"
+    }
+  },
+  "target": {
+    "lean": "import Mathlib\n\n-- note.tex, Sections 1 and 4. Two terminals and the interior vertices of three paths.\nabbrev ThetaVertex (lengths : Fin 3 → ℕ) :=\n  Fin 2 ⊕ (Σ i : Fin 3, Fin (lengths i - 1))\n\n-- note.tex, Section 4. Adjacency consists precisely of the edges along the three paths.\ndef thetaGraph (lengths : Fin 3 → ℕ) : SimpleGraph (ThetaVertex lengths) :=\n  SimpleGraph.fromRel fun x y =>\n    match x, y with\n    | .inl u, .inl v => u = 0 ∧ v = 1 ∧ ∃ i, lengths i = 1\n    | .inl u, .inr ⟨_, j⟩ => u = 0 ∧ j.val = 0\n    | .inr ⟨i, j⟩, .inl v => v = 1 ∧ j.val + 1 = lengths i - 1\n    | .inr ⟨i, j⟩, .inr ⟨i', j'⟩ => i = i' ∧ j.val + 1 = j'.val\n\n-- note.tex, Section 4. The three path lengths in order.\nabbrev thetaLengths (a b c : ℕ) : Fin 3 → ℕ :=\n  ![a, b, c]\n\n-- note.tex, Section 2. The entries a,b and c,d are the interiors of the short paths.\nabbrev shortVertex (r : ℕ) (i j : Fin 2) : ThetaVertex (thetaLengths 3 3 r) :=\n  if i = 0 then .inr ⟨0, j⟩ else .inr ⟨1, j⟩\n\n-- note.tex, Sections 1 and 3. M_e = D - e A.\nnoncomputable def spectralMatrix {V : Type} [Fintype V]\n    (G : SimpleGraph V) (e : ℝ) : Matrix V V ℝ := by\n  classical\n  exact G.degMatrix ℝ - e • G.adjMatrix ℝ\n\n-- note.tex, Sections 3 and 11. The symmetric vectors agree on each paired cell.\ndef agreesOnCells (r : ℕ) (f : ThetaVertex (thetaLengths 3 3 r) → ℝ) : Prop :=\n  ∀ j : Fin 2, f (shortVertex r 0 j) = f (shortVertex r 1 j)\n\n-- note.tex, Section 3. The antisymmetric values are (B,C) and (-B,-C), with zeros elsewhere.\nnoncomputable def antisymmetricVector (r : ℕ) (B C : ℝ) :\n    ThetaVertex (thetaLengths 3 3 r) → ℝ := by\n  classical\n  exact fun v =>\n    if v = shortVertex r 0 0 then B else\n    if v = shortVertex r 0 1 then C else\n    if v = shortVertex r 1 0 then -B else\n    if v = shortVertex r 1 1 then -C else 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 2 ≤ r →\n    ∀ e : ℝ, (e = 1 ∨ e = -1) →\n      let M := spectralMatrix (thetaGraph (thetaLengths 3 3 r)) e\n      (∀ f, agreesOnCells r f → agreesOnCells r (M.mulVec f)) ∧\n      (∀ f, (∀ g, agreesOnCells r g → dotProduct f g = 0) ↔\n        ∃! bc : ℝ × ℝ, f = antisymmetricVector r bc.1 bc.2) ∧\n      (∀ B C : ℝ, M.mulVec (antisymmetricVector r B C) =\n        antisymmetricVector r (2 * B - e * C) (2 * C - e * B)) ∧\n      (∀ value : ℝ, (∃ B C : ℝ, (B ≠ 0 ∨ C ≠ 0) ∧\n        M.mulVec (antisymmetricVector r B C) = value • antisymmetricVector r B C) ↔\n        value = 1 ∨ value = 3)\n",
+    "state": "preparing",
+    "target_digest": "d5c21018e54dae21044b76aff8a5c086223ee18ad560de877c2bd4199421cb18"
+  },
+  "target_id": "proposition"
+}
